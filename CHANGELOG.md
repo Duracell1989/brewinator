@@ -8,6 +8,8 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
 ### Added
 
 - `libxau`, `libxcb`, `libxdmcp` and `libxext` read the commit log between their tags on gitlab.freedesktop.org, like `libx11` and `libxrender`. Their tags keep the upstream capitalisation (`libXau-1.0.12`, `libxcb-1.17.0`).
