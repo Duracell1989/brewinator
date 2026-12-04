@@ -44,7 +44,9 @@ extension ResolutionDatabase {
         claudeDesktopChangelogURL: URL(string: "https://example.test/claude")!,
         obsidianRepo: "",
         androidStudioFeedURL: URL(string: "https://example.test/android-studio")!,
-        zwiftForumURL: URL(string: "https://example.test/zwift")!
+        zwiftForumURL: URL(string: "https://example.test/zwift")!,
+        mpg123NewsURL: URL(string: "https://example.test/mpg123/news")!,
+        logiOptionsPlusReleaseNotesURL: URL(string: "https://example.test/logi/releasenotes")!
     )
 
     /// Copy with selected fields replaced. Every parameter defaults to the
@@ -76,7 +78,9 @@ extension ResolutionDatabase {
         claudeDesktopChangelogURL: URL? = nil,
         obsidianRepo: String? = nil,
         androidStudioFeedURL: URL? = nil,
-        zwiftForumURL: URL? = nil
+        zwiftForumURL: URL? = nil,
+        mpg123NewsURL: URL? = nil,
+        logiOptionsPlusReleaseNotesURL: URL? = nil
     ) -> ResolutionDatabase {
         ResolutionDatabase(
             forgeHosts: forgeHosts ?? self.forgeHosts,
@@ -105,7 +109,9 @@ extension ResolutionDatabase {
             claudeDesktopChangelogURL: claudeDesktopChangelogURL ?? self.claudeDesktopChangelogURL,
             obsidianRepo: obsidianRepo ?? self.obsidianRepo,
             androidStudioFeedURL: androidStudioFeedURL ?? self.androidStudioFeedURL,
-            zwiftForumURL: zwiftForumURL ?? self.zwiftForumURL
+            zwiftForumURL: zwiftForumURL ?? self.zwiftForumURL,
+            mpg123NewsURL: mpg123NewsURL ?? self.mpg123NewsURL,
+            logiOptionsPlusReleaseNotesURL: logiOptionsPlusReleaseNotesURL ?? self.logiOptionsPlusReleaseNotesURL
         )
     }
 }

@@ -10,6 +10,8 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ### Added
 
+- `mpg123` reads its release entry from the project's news archive at mpg123.de instead of reporting "No forge repo detected". The formula names only the mpg123.de tarball and SourceForge, which publishes no release objects; the entry is matched on the exact version and a release with no entry gets a cacheable stub.
+- `logi-options+` reads its release notes from Logitech's Release Notes page instead of reporting "No forge repo detected". The page is statically generated, so the releases are taken from its embedded `__NEXT_DATA__` JSON; a combined entry such as `3.0.1033034 & 3.0.1033036` matches either build, and a `(macOS only)` suffix is ignored.
 - `dav1d` reads its in-tree `NEWS` from VideoLAN's GitHub mirror with a new `dav1d` heading style instead of reporting "No forge repo detected". The formula names only code.videolan.org, which sits behind an Anubis wall, and the mirror publishes no release objects; each NEWS section is headed "Changes for 1.5.5 'Sonic':".
 - `little-cms2` reads its GitHub release bodies on `mm2/Little-CMS` instead of reporting "No forge repo detected". The formula names only SourceForge and littlecms.com, so a `repoOverrides` entry supplies the repo. Release matching now also accepts a tag that is the version behind a name prefix (`lcms2.20`, `release-1.2`) before falling back to the newest release, so a later rc is no longer shown as the target's notes. Exact tags still win, and `12.20` or `1.2.20` do not match `2.20`.
 

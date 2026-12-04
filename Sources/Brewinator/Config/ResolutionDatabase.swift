@@ -79,6 +79,10 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
     let androidStudioFeedURL: URL
     /// Base of the Zwift forum (Discourse); the launcher notes are forum posts.
     let zwiftForumURL: URL
+    /// mpg123's news archive: one page, one `newsblock` per release.
+    let mpg123NewsURL: URL
+    /// Logitech's Options+ Release Notes page; the data is embedded as `__NEXT_DATA__` JSON.
+    let logiOptionsPlusReleaseNotesURL: URL
 
     static let live = ResolutionDatabase(
         forgeHosts: [
@@ -268,6 +272,8 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
         claudeDesktopChangelogURL: URL(string: "https://claude.com/docs/cowork/changelog.md")!,
         obsidianRepo: "obsidianmd/obsidian-releases",
         androidStudioFeedURL: URL(string: "https://androidstudio.googleblog.com/feeds/posts/default?alt=json&max-results=25")!,
-        zwiftForumURL: URL(string: "https://forums.zwift.com")!
+        zwiftForumURL: URL(string: "https://forums.zwift.com")!,
+        mpg123NewsURL: URL(string: "https://www.mpg123.de/cgi-bin/news.cgi")!,
+        logiOptionsPlusReleaseNotesURL: URL(string: "https://marketplace.logi.com/releasenotes/optionsplus/en")!
     )
 }
