@@ -29,6 +29,10 @@ enum NewsHeadingStyle: String, Sendable, Equatable, Codable {
     /// ("Changes for 0.2.2 (0.3.0-rc) 'Antelope':").
     case dav1d
 
+    /// GnuTLS: "* Version 3.8.14 (released 2026-11-18)". Sub-sections are
+    /// "** libgnutls: ...", so only a single-star heading names a version.
+    case gnutls
+
     /// The version a heading line announces, or nil when the line is not a
     /// heading in this style.
     func version(of line: String) -> String? {
@@ -43,6 +47,8 @@ enum NewsHeadingStyle: String, Sendable, Equatable, Codable {
             return Self.freetypeVersion(of: line)
         case .dav1d:
             return Self.dav1dVersion(of: line)
+        case .gnutls:
+            return Self.gnutlsVersion(of: line)
         }
     }
 
@@ -101,6 +107,16 @@ enum NewsHeadingStyle: String, Sendable, Equatable, Codable {
     /// are noise. Column-0 anchored like the others: bullets are indented.
     private static func dav1dVersion(of line: String) -> String? {
         guard let rest = suffix(of: line, afterPattern: #"^Changes for[ \t]+"#) else {
+            return nil
+        }
+        return rest.split(whereSeparator: { $0 == " " || $0 == "\t" }).first.map(String.init)
+    }
+
+    /// The first token after the prefix; the "(released <date>)" is noise. A
+    /// development section reads "(unreleased)" and still parses, which is
+    /// harmless: the range starts at the target version, not the top.
+    private static func gnutlsVersion(of line: String) -> String? {
+        guard let rest = suffix(of: line, afterPattern: #"^\* Version[ \t]+"#) else {
             return nil
         }
         return rest.split(whereSeparator: { $0 == " " || $0 == "\t" }).first.map(String.init)

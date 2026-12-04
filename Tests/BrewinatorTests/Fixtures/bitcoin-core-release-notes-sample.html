@@ -1,0 +1,183 @@
+<!DOCTYPE html><html><head><title>Bitcoin Core 32.1</title></head><body>
+<article class="page">
+    <h1>Bitcoin Core 32.1</h1>
+    <div class="article-wrap">
+      <p><strong>Bitcoin Core installation binaries can be downloaded from <a href="/en/download">bitcoincore.org</a> and the source-code is available from the <a href="https://github.com/bitcoin/bitcoin">Bitcoin Core</a> source repository.</strong></p>
+
+<h1 id="v321-release-notes">v32.1 Release Notes</h1>
+
+<p>Due to last-minute issues, 32.0, although tagged, was never
+fully announced or released.</p>
+
+<p>Bitcoin Core version 32.1 is now available from:</p>
+
+<p><a href="https://bitcoincore.org/bin/bitcoin-core-32.1/">https://bitcoincore.org/bin/bitcoin-core-32.1/</a></p>
+
+<p>This release includes new features, various bug fixes and performance
+improvements, as well as updated translations.</p>
+
+<p>Please report bugs using the issue tracker at GitHub:</p>
+
+<p><a href="https://github.com/bitcoin/bitcoin/issues">https://github.com/bitcoin/bitcoin/issues</a></p>
+
+<p>To receive security and update notifications, please subscribe to:</p>
+
+<p><a href="https://bitcoincore.org/en/list/announcements/join/">https://bitcoincore.org/en/list/announcements/join/</a></p>
+
+<p>With the release of this new major version, versions 29.x and
+older are at “End of Life” and will no longer receive updates.</p>
+
+<p>In accordance with our <a href="https://bitcoincore.org/en/security-advisories/">security policy</a>, any <strong>easily discoverable</strong> vulnerabilities fixed in this
+release will be disclosed as soon as fixed releases are available for all maintained major versions.</p>
+
+<p>Under the regular disclosure schedule, we will disclose the following in two weeks:</p>
+
+<ul>
+  <li>
+    <p>Medium and high severity vulnerabilities fixed in 30.0. There are 3 of these.</p>
+  </li>
+  <li>
+    <p>Low severity vulnerabilities fixed in 32.1. There are 0 of these.</p>
+  </li>
+</ul>
+
+<h1 id="how-to-upgrade">How to Upgrade</h1>
+
+<p>If you are running an older version, shut it down. Wait until it has completely
+shut down (which might take a few minutes in some cases), then run the
+installer (on Windows) or just copy over <code class="language-plaintext highlighter-rouge">/Applications/Bitcoin-Qt</code> (on macOS)
+or <code class="language-plaintext highlighter-rouge">bin/</code> and <code class="language-plaintext highlighter-rouge">libexec/</code> (on Linux).</p>
+
+<p>Upgrading directly from a version of Bitcoin Core that has reached its EOL is
+possible, but it might take some time if the data directory needs to be migrated. Old
+wallet versions of Bitcoin Core are generally supported.</p>
+
+<h1 id="compatibility">Compatibility</h1>
+
+<p>Bitcoin Core is supported and tested on the following operating systems or newer:
+Linux Kernel 3.17, macOS 14, and Windows 10 (version 1903). Bitcoin
+Core should also work on most other Unix-like systems but is not as
+frequently tested on them. It is not recommended to use Bitcoin Core on
+unsupported systems.</p>
+
+<h1 id="notable-changes">Notable changes</h1>
+
+<h2 id="p2p-and-network-changes">P2P and network changes</h2>
+
+<ul>
+  <li>Tor hidden services that are created automatically by Bitcoin Core will have
+<a href="https://tpo.pages.torproject.net/onion-services/ecosystem/technology/security/pow/">PoW defenses</a>
+enabled if the Tor daemon supports that. (<a href="https://github.com/bitcoin/bitcoin/pull/33414">#33414</a>)</li>
+  <li>To reduce memory and CPU usage during periods of high transaction volume,
+rate-limiting of outgoing transaction relay has been changed to use a global
+backlog instead of being done on a per-peer basis. The default rate-limit
+remains as 14 tx/s (boosted by 2.5x for outbound peers), though this can be
+changed via the <code class="language-plaintext highlighter-rouge">-txsendrate</code> configuration option. An additional bandwidth
+rate-limit has also been introduced at 12MB of transactions per 10 minutes,
+with a high burst rate. The size of the global backlog and the token bucket
+values for the rate limits can be queried via the <code class="language-plaintext highlighter-rouge">getnetworkinfo</code> RPC.
+(<a href="https://github.com/bitcoin/bitcoin/pull/34628">#34628</a>)</li>
+  <li>Fix a possible leak of the originator’s IP address for transactions sent with
+<code class="language-plaintext highlighter-rouge">sendrawtransaction</code> RPC when <code class="language-plaintext highlighter-rouge">-privatebroadcast=1</code>. When Bitcoin Core
+connects to a peer, if that peer has been advertised to support P2P protocol
+v2, then Bitcoin Core tries to use the v2 protocol and if that fails it
+retries the connection using the v1 protocol. When the private broadcast is
+about to send a transaction to an IPv4 or IPv6 peer it overrides the normal
+proxy selection and forces the connection through the Tor proxy (and thus
+through the Tor network, protecting the sender’s IP address). However if v2
+protocol is tried and it fails, then the v1 retry connection would be made
+disregarding the “override proxy” request, possibly making an IPv4 or IPv6
+direct connection. In other words, for this to happen the following must be
+true:
+    <ol>
+      <li>An IPv4 or IPv6 address has been advertised to the sender, indicating v2
+support.</li>
+      <li>The sender must have Tor configured.</li>
+      <li>The sender’s configuration must be such that connections to IPv4 or IPv6
+are made directly (no <code class="language-plaintext highlighter-rouge">-proxy=</code> is used for IPv4 or IPv6).</li>
+      <li>The recipient does not support v2 (the flags from 1. are bogus). (<a href="https://github.com/bitcoin/bitcoin/pull/35410">#35410</a>)</li>
+    </ol>
+  </li>
+  <li>The private-broadcast queue (transactions submitted via <code class="language-plaintext highlighter-rouge">sendrawtransaction</code>
+when <code class="language-plaintext highlighter-rouge">-privatebroadcast</code> is enabled and not yet echoed back from the network)
+is now capped at 10,000 entries. When full, new submissions are rejected. It
+is up to the caller to inspect the queue via <code class="language-plaintext highlighter-rouge">getprivatebroadcastinfo</code> and
+free up space when stuck via <code class="language-plaintext highlighter-rouge">abortprivatebroadcast</code>. (<a href="https://github.com/bitcoin/bitcoin/pull/35406">#35406</a>)</li>
+  <li>Each transaction sent via private broadcast (<code class="language-plaintext highlighter-rouge">-privatebroadcast</code>) is limited
+to 1,000 send attempts. After reaching the limit, broadcasting stops; call
+<code class="language-plaintext highlighter-rouge">sendrawtransaction</code> again to retry. Transactions that reach the limit remain
+available through <code class="language-plaintext highlighter-rouge">getprivatebroadcastinfo</code> and <code class="language-plaintext highlighter-rouge">abortprivatebroadcast</code>.
+(<a href="https://github.com/bitcoin/bitcoin/pull/35680">#35680</a>)</li>
+  <li>Support for the legacy ElGamal (type 0) encryption type when creating I2P
+sessions is being sunset by the I2P network and will be removed from bitcoind
+on or before v34. Nodes using I2P with versions of Bitcoin Core earlier than
+v26.1 (PRs <a href="https://github.com/bitcoin/bitcoin/pull/29200">#29200</a>, <a href="https://github.com/bitcoin/bitcoin/pull/29209">#29209</a>) will soon only be able to connect to other legacy
+ElGamal I2P peers and will be increasingly isolated from the rest of the
+network, with a reduced anonymity set. See <a href="https://github.com/bitcoin/bitcoin/pull/35696">#35696</a> for details. (<a href="https://github.com/bitcoin/bitcoin/pull/35696">#35696</a>)</li>
+  <li>The project is currently considering whether to drop support for CJDNS (see
+discussion in <a href="https://github.com/bitcoin/bitcoin/pull/36041">#36041</a>). Since its introduction in v23.0, it has not gained
+substantial adoption amongst nodes, and there is some concern about supporting
+a network with such a low number of peers. (<a href="https://github.com/bitcoin/bitcoin/pull/36202">#36202</a>)</li>
+  <li>The CJDNS documentation was updated in <a href="https://github.com/bitcoin/bitcoin/pull/34811">#34811</a> to simplify the setup / peer
+discovery process. (<a href="https://github.com/bitcoin/bitcoin/pull/36202">#36202</a>)</li>
+  <li>The default maximum number of automatic peer connections (<code class="language-plaintext highlighter-rouge">-maxconnections</code>)
+has increased from 125 to 200, providing additional inbound capacity for
+block-relay-only peers. By default, transaction-relaying peers may use at most
+50% of inbound connection slots. This percentage can be configured with the
+new <code class="language-plaintext highlighter-rouge">-inboundrelaypercent</code> option, which accepts values from 0 to 100 and
+defaults to 50. The number of automatic outbound connections is unchanged.
+(<a href="https://github.com/bitcoin/bitcoin/pull/28463">#28463</a>)</li>
+  <li>Explicitly configured <code class="language-plaintext highlighter-rouge">-maxconnections</code> values remain unchanged, but the new
+inbound transaction-relay limit still applies. To retain the previous
+connection limits, use <code class="language-plaintext highlighter-rouge">-maxconnections=125 -inboundrelaypercent=100</code>.
+<code class="language-plaintext highlighter-rouge">-maxconnections</code> now clamps values above 2,000 with a warning to reduce
+crash risk at very high peer counts. (<a href="https://github.com/bitcoin/bitcoin/pull/35919">#35919</a>)</li>
+</ul>
+
+<h2 id="mempool">Mempool</h2>
+
+<ul>
+  <li>mempoolfullrbf=1 behaviour has been the default since v28 and the argument has
+been removed since v29 subsequently. The <code class="language-plaintext highlighter-rouge">getmempoolinfo</code> RPC stops returning
+the deprecated <code class="language-plaintext highlighter-rouge">fullrbf</code> key in the response unless the user requests it via
+the <code class="language-plaintext highlighter-rouge">-deprecatedrpc=fullrbf</code> node argument. Also, the <code class="language-plaintext highlighter-rouge">bip125-replaceable</code> key
+is removed from the mempool RPCs responses (because it, too, has been
+deprecated since v29) unless the user requests it via <code class="language-plaintext highlighter-rouge">-deprecatedrpc=bip125</code>
+node argument. Affected mempool RPCs are <code class="language-plaintext highlighter-rouge">getrawmempool</code>,
+<code class="language-plaintext highlighter-rouge">getmempoolancestors</code>, <code class="language-plaintext highlighter-rouge">getmempooldescendants</code>, and <code class="language-plaintext highlighter-rouge">getmempoolentry</code>.
+(<a href="https://github.com/bitcoin/bitcoin/pull/34911">#34911</a>)</li>
+</ul>
+
+
+<h1 id="credits">Credits</h1>
+
+<p>Thanks to everyone who directly contributed to this release:</p>
+
+<ul>
+  <li>0xb10c</li>
+  <li>Adam Andrews</li>
+  <li>Alexander Wiederin</li>
+  <li>Alfonso Roman Zubeldia</li>
+  <li>ameen-alam</li>
+  <li>amisha</li>
+  <li>Amiti Uttarwar</li>
+  <li>Andreas Kouloumos</li>
+  <li>Andrew Toth</li>
+  <li>Anthony Towns</li>
+  <li>Anthropic Security</li>
+  <li>Antoine Poinsot</li>
+  <li>ArvinFarrelP</li>
+  <li>Ava Chow</li>
+  <li>azuchi</li>
+  <li>benthecarman</li>
+  <li>Ben Woosley</li>
+  <li>Bicaru20</li>
+  <li>b-l-u-e</li>
+  <li>Bortlesboat</li>
+  <li>Brandon Odiwuor</li>
+  <li>Bruno Garcia</li>
+  <li>CaesarCoder</li>
+  <li>Chandra Pratap</li>
+  <li>codeabysss</
+</article>
+</body></html>

@@ -89,6 +89,31 @@ struct NewsHeadingStyleTests {
         #expect(!result.contains("Older fix"))
     }
 
+    @Test("gnutls reads the version as the first token, ignoring the release date and sub-sections")
+    func gnutlsHeadings() {
+        #expect(NewsHeadingStyle.gnutls.version(of: "* Version 3.8.14 (released 2026-11-18)") == "3.8.14")
+        #expect(NewsHeadingStyle.gnutls.version(of: "* Version 3.9.0 (unreleased)") == "3.9.0")
+        #expect(NewsHeadingStyle.gnutls.version(of: "** libgnutls: Fix crash on certificate list memory allocation failure") == nil)
+        #expect(NewsHeadingStyle.gnutls.version(of: "  * Version 3.8.14 (released 2026-11-18)") == nil)
+        #expect(NewsHeadingStyle.gnupg.version(of: "* Version 3.8.14 (released 2026-11-18)") == nil)
+    }
+
+    @Test("gnutls real NEWS: the target section runs down to the installed one, exclusive")
+    func gnutlsRealFixtureRange() throws {
+        let news = try Fixture.string("gnutls-news-sample", extension: "txt")
+        let result = NewsRangeExtractor.extract(from: news, newest: "3.8.14", oldest: "3.8.13", style: .gnutls)
+        #expect(result.contains("certificate list memory allocation failure"))
+        #expect(!result.contains("Version 3.8.13"))
+        #expect(!result.contains("GnuTLS NEWS -- History of user-visible changes."))
+    }
+
+    @Test("the production database reads gnutls from its GitLab NEWS in the gnutls style")
+    func liveDatabaseRegistersGnutls() {
+        let spec = ResolutionDatabase.live.newsFileSources["gnutls"]
+        #expect(spec?.headingStyle == .gnutls)
+        #expect(spec?.url.absoluteString == "https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS")
+    }
+
     @Test("no style matches another's headings or ordinary prose")
     func stylesDoNotOverlap() {
         #expect(NewsHeadingStyle.gnome.version(of: "Noteworthy changes in version 2.2.0 (2026-08-31)") == nil)

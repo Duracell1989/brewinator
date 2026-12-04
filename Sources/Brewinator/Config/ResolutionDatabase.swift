@@ -56,6 +56,8 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
     let firefoxNotesURLTemplate: String
     /// %s = exact target version.
     let vlcNotesURLTemplate: String
+    /// %s = exact target version; one page per release at bitcoincore.org.
+    let bitcoinCoreNotesURLTemplate: String
     /// %s = git ref (`release/<major.minor>` or `master`).
     let ffmpegChangelogURLTemplate: String
     /// %s = channel (major.minor).
@@ -138,6 +140,31 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
                 subpath: nil,
                 gitlabHost: "gitlab.freedesktop.org"
             ),
+            // Same situation again; `libxcb` is the one lowercase tag.
+            "libxau": TagCompareSpec(
+                repo: "xorg/lib/libxau",
+                tagTemplate: "libXau-%s",
+                subpath: nil,
+                gitlabHost: "gitlab.freedesktop.org"
+            ),
+            "libxcb": TagCompareSpec(
+                repo: "xorg/lib/libxcb",
+                tagTemplate: "libxcb-%s",
+                subpath: nil,
+                gitlabHost: "gitlab.freedesktop.org"
+            ),
+            "libxdmcp": TagCompareSpec(
+                repo: "xorg/lib/libxdmcp",
+                tagTemplate: "libXdmcp-%s",
+                subpath: nil,
+                gitlabHost: "gitlab.freedesktop.org"
+            ),
+            "libxext": TagCompareSpec(
+                repo: "xorg/lib/libxext",
+                tagTemplate: "libXext-%s",
+                subpath: nil,
+                gitlabHost: "gitlab.freedesktop.org"
+            ),
             // Do not "fix" this back to Proton's own version.json feed: its
             // `ReleaseNotes` array is empty on every release ever published, and
             // `ProtonMail/inbox-desktop` was archived 2025-03 with its source
@@ -197,6 +224,9 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
             "gpgme": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/gpgme/master/NEWS")!, headingStyle: .gnupg),
             "gpgmepp": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/gpgmepp/master/NEWS")!, headingStyle: .gnupg),
             "libassuan": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/libassuan/master/NEWS")!, headingStyle: .gnupg),
+            // The formula downloads from a gnupg.org mirror, so no forge resolves,
+            // and gitlab.com/gnutls/gnutls has tags but no release objects.
+            "gnutls": NewsFileSpec(url: URL(string: "https://gitlab.com/gnutls/gnutls/-/raw/master/NEWS")!, headingStyle: .gnutls),
             "libgcrypt": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS")!, headingStyle: .gnupg),
             "libgpg-error": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/libgpg-error/master/NEWS")!, headingStyle: .gnupg),
             "libksba": NewsFileSpec(url: URL(string: "https://raw.githubusercontent.com/gpg/libksba/master/NEWS")!, headingStyle: .gnupg),
@@ -261,6 +291,7 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
         // challenge pages - see `VLCReleaseNotes`. www.videolan.org publishes a
         // per-version page instead, and is not gated.
         vlcNotesURLTemplate: "https://www.videolan.org/vlc/releases/%s.html",
+        bitcoinCoreNotesURLTemplate: "https://bitcoincore.org/en/releases/%s/",
         ffmpegChangelogURLTemplate: "https://raw.githubusercontent.com/FFmpeg/FFmpeg/%s/Changelog",
         dotnetReleasesURLTemplate: "https://builds.dotnet.microsoft.com/dotnet/release-metadata/%s/releases.json",
         dotnetNotableChangesHeading: "### Notable Changes",

@@ -220,6 +220,10 @@ struct TagCompareTests {
         arguments: [
             ("libx11", "xorg/lib/libx11", "libX11-%s"),
             ("libxrender", "xorg/lib/libxrender", "libXrender-%s"),
+            ("libxau", "xorg/lib/libxau", "libXau-%s"),
+            ("libxcb", "xorg/lib/libxcb", "libxcb-%s"),
+            ("libxdmcp", "xorg/lib/libxdmcp", "libXdmcp-%s"),
+            ("libxext", "xorg/lib/libxext", "libXext-%s"),
         ]
     )
     func liveDatabaseRegistersXorgLibraries(name: String, repo: String, tagTemplate: String) {
