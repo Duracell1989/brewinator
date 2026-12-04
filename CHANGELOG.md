@@ -10,6 +10,9 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ### Added
 
+- `libxau`, `libxcb`, `libxdmcp` and `libxext` read the commit log between their tags on gitlab.freedesktop.org, like `libx11` and `libxrender`. Their tags keep the upstream capitalisation (`libXau-1.0.12`, `libxcb-1.17.0`).
+- `gnutls` reads its `NEWS` file on gitlab.com with a new `gnutls` heading style (`* Version 3.8.14 (released 2026-11-18)`), instead of reporting "No forge repo detected". The formula names only a gnupg.org mirror, and the GitLab project publishes no release objects.
+- `bitcoin-core` reads the per-release page on bitcoincore.org, from "Notable changes" to just before the credits. A version with no page, such as `32.0`, gets a cacheable stub rather than a daily retry.
 - `mpg123` reads its release entry from the project's news archive at mpg123.de instead of reporting "No forge repo detected". The formula names only the mpg123.de tarball and SourceForge, which publishes no release objects; the entry is matched on the exact version and a release with no entry gets a cacheable stub.
 - `logi-options+` reads its release notes from Logitech's Release Notes page instead of reporting "No forge repo detected". The page is statically generated, so the releases are taken from its embedded `__NEXT_DATA__` JSON; a combined entry such as `3.0.1033034 & 3.0.1033036` matches either build, and a `(macOS only)` suffix is ignored.
 - `dav1d` reads its in-tree `NEWS` from VideoLAN's GitHub mirror with a new `dav1d` heading style instead of reporting "No forge repo detected". The formula names only code.videolan.org, which sits behind an Anubis wall, and the mirror publishes no release objects; each NEWS section is headed "Changes for 1.5.5 'Sonic':".
