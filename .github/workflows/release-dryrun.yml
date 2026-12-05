@@ -1,0 +1,96 @@
+name: Release dry run (temporary)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Build (release)
+        run: swift build -c release
+
+      # BrewinatorNotify.app (Phase 8, plan doc: brew-notes-swift-rewrite.md) -
+      # the resident notification agent the brewinator-notifier cask installs.
+      # Unlike `brewinator` itself (build-from-source, never quarantined), a
+      # cask ships a *downloaded* prebuilt binary, which Gatekeeper quarantines
+      # on arrival - it must be signed with a real Developer ID and notarized
+      # before that download ever happens.
+      - name: Import the Developer ID Application certificate
+        env:
+          CERT_P12_BASE64: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          keychain_password="$(openssl rand -base64 24)"
+          security create-keychain -p "$keychain_password" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$keychain_password" build.keychain
+          security set-keychain-settings -t 3600 -u build.keychain
+          echo "$CERT_P12_BASE64" | base64 --decode > cert.p12
+          security import cert.p12 -k build.keychain -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" build.keychain
+          rm cert.p12
+
+      - name: Build and sign BrewinatorNotify.app
+        run: |
+          identity="$(security find-identity -v -p codesigning build.keychain \
+            | grep 'Developer ID Application' | head -1 \
+            | sed -E 's/^[[:space:]]*[0-9]+\) [A-F0-9]+ "(.*)"$/\1/')"
+          if [ -z "$identity" ]; then
+            echo "No Developer ID Application identity found in build.keychain."
+            exit 1
+          fi
+          CODESIGN_IDENTITY="$identity" ./Scripts/build-notifier-app.sh
+
+      - name: Notarize and staple BrewinatorNotify.app
+        env:
+          APPLE_NOTARIZATION_KEY_ID: ${{ secrets.APPLE_NOTARIZATION_KEY_ID }}
+          APPLE_NOTARIZATION_ISSUER_ID: ${{ secrets.APPLE_NOTARIZATION_ISSUER_ID }}
+          APPLE_NOTARIZATION_KEY_P8: ${{ secrets.APPLE_NOTARIZATION_KEY_P8 }}
+        run: |
+          echo "$APPLE_NOTARIZATION_KEY_P8" | base64 --decode > AuthKey.p8
+          ditto -c -k --keepParent .build/BrewinatorNotify.app BrewinatorNotify.zip
+          xcrun notarytool submit BrewinatorNotify.zip \
+            --key AuthKey.p8 \
+            --key-id "$APPLE_NOTARIZATION_KEY_ID" \
+            --issuer "$APPLE_NOTARIZATION_ISSUER_ID" \
+            --wait
+          rm AuthKey.p8
+          xcrun stapler staple .build/BrewinatorNotify.app
+          # Stapling modifies the app after the zip above was made - repackage.
+          # The distribution zip also carries the cask's installer script, which
+          # loads the launch agent from outside Homebrew's install-step sandbox
+          # (Homebrew/brew#23891). Notarization above only ever sees the app:
+          # the script is not code, and submitting it would notarize nothing.
+          # `ditto` for the copy, not `cp` - it is the one that preserves the
+          # stapled bundle intact. No --keepParent, so the app and the script
+          # sit side by side at the root of the zip, where the cask expects them.
+          rm BrewinatorNotify.zip
+          rm -rf .build/payload
+          mkdir -p .build/payload
+          ditto .build/BrewinatorNotify.app .build/payload/BrewinatorNotify.app
+          install -m 755 NotifierApp/install-agent.sh .build/payload/install-agent.sh
+          ditto -c -k .build/payload BrewinatorNotify.zip
+
+      - name: Remove the CI keychain
+        if: always()
+        run: security delete-keychain build.keychain || true
+
+      - name: Show the signature and Gatekeeper verdict
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+          codesign -dvv .build/BrewinatorNotify.app 2>&1 | grep -E "Authority|TeamIdentifier|flags|Timestamp"
+          xcrun stapler validate .build/BrewinatorNotify.app
+          spctl -a -vv -t exec .build/BrewinatorNotify.app
+          unzip -l BrewinatorNotify.zip
