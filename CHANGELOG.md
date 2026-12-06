@@ -8,6 +8,8 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-06
+
 ### Added
 
 - `the-unarchiver` reads MacPaw's DevMate feed (`updateinfo.devmate.com`), instead of reporting "No forge repo detected". The app updates through DevMate, so it carries no `SUFeedURL` for the installed-app fallback to find; the feed is Sparkle-shaped and links an HTML notes page per version.
