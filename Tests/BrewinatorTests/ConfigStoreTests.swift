@@ -106,7 +106,7 @@ struct ConfigStoreLoadOrCreateTests {
     func defaultArchivesUnderHome() {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
 
-        #expect(UserConfig.default.archiveDirectory == "\(home)/Brew Release Notes")
+        #expect(UserConfig.default.archiveDirectory == "\(home)/Mac Updates")
         #expect(UserConfig.default.skipList.isEmpty)
         #expect(!UserConfig.default.notify)
     }
@@ -122,10 +122,10 @@ struct ConfigStoreSaveFormattingTests {
         defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
         let store = FileConfigStore(fileURL: fileURL)
 
-        try store.save(UserConfig(archiveDirectory: "/Users/someone/Brew Release Notes", skipList: [], notify: false))
+        try store.save(UserConfig(archiveDirectory: "/Users/someone/Mac Updates", skipList: [], notify: false))
 
         let written = try String(contentsOf: fileURL, encoding: .utf8)
-        #expect(written.contains("/Users/someone/Brew Release Notes"))
+        #expect(written.contains("/Users/someone/Mac Updates"))
         #expect(!written.contains("\\/"))
     }
 }

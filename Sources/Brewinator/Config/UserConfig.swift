@@ -11,7 +11,7 @@ struct UserConfig: Codable, Sendable, Equatable {
     static var `default`: UserConfig {
         UserConfig(
             archiveDirectory: FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Brew Release Notes")
+                .appendingPathComponent("Mac Updates")
                 .path,
             skipList: [],
             notify: false

@@ -43,7 +43,7 @@ Upgrades follow the usual `brew upgrade` / `brew upgrade brewinator`. What chang
 
 ## Configuration
 
-Brewinator reads `~/.config/brewinator/config.json` on every run, and writes a default one on first run - archiving to `~/Brew Release Notes` until you point it somewhere else:
+Brewinator reads `~/.config/brewinator/config.json` on every run, and writes a default one on first run - archiving to `~/Mac Updates` until you point it somewhere else:
 
 ```json
 {
