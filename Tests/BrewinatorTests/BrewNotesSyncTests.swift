@@ -65,7 +65,7 @@ struct BrewNotesSyncTests {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         // Pre-seed archive state as if from a prior sync:
-        try seed(directory, filename: "ffmpeg (formula) - 8.1.2.md")  // still outdated, already archived -> kept, no new item
+        try seed(directory, filename: "ffmpeg (formula) - 8.1.2.md")  // still outdated, archived before the prefix existed -> kept, no new item
         try seed(directory, filename: "discord (formula) - 1.1.0.md")  // still outdated but skip-listed -> pruned
         try seed(directory, filename: "old-tool (formula) - 0.5.0.md")  // no longer outdated (upgraded) -> pruned
 
@@ -85,7 +85,7 @@ struct BrewNotesSyncTests {
         let remaining = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
         #expect(
             remaining == [
-                "ffmpeg (formula) - 8.1.2.md", "node (formula) - 23.0.0.md", "obsidian (cask) - 1.1.0.md",
+                "ffmpeg (formula) - 8.1.2.md", "[brew] node (formula) - 23.0.0.md", "[brew] obsidian (cask) - 1.1.0.md",
                 NoNotesSummary.filename,
             ]
         )
@@ -153,7 +153,7 @@ struct BrewNotesSyncTests {
 
         _ = try await sync.run()
 
-        let content = try String(contentsOf: directory.appendingPathComponent("node (formula) - 23.0.0.md"), encoding: .utf8)
+        let content = try String(contentsOf: directory.appendingPathComponent("[brew] node (formula) - 23.0.0.md"), encoding: .utf8)
         // Header uses the *raw* versions (installed keeps its "_1" revision
         // suffix), not the cleaned ones used for the filename.
         #expect(content.hasPrefix("## node (22.0.0_1 → 23.0.0)\n\n"))
@@ -183,7 +183,7 @@ struct BrewNotesSyncTests {
 
         _ = try await sync.run()
 
-        let content = try String(contentsOf: directory.appendingPathComponent("jq (formula) - 1.8.2.md"), encoding: .utf8)
+        let content = try String(contentsOf: directory.appendingPathComponent("[brew] jq (formula) - 1.8.2.md"), encoding: .utf8)
         #expect(content.contains("stableURL=https://github.com/jqlang/jq/releases"))
     }
 

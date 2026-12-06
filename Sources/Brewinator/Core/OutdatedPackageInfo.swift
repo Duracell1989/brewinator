@@ -1,6 +1,25 @@
+/// Where a package comes from - the ecosystem whose tool reports it outdated.
+/// Derived from `PackageKind`, never stored next to it, so the two cannot
+/// disagree.
+enum PackageSource: String, Codable, Sendable, CaseIterable {
+    case brew
+    case dotnet
+
+    /// Leads every archive filename, so the notes group by source in Finder.
+    var filenamePrefix: String { "[\(rawValue)] " }
+}
+
 enum PackageKind: String, Codable, Sendable {
     case formula
     case cask
+    case dotnetTool
+
+    var source: PackageSource {
+        switch self {
+        case .formula, .cask: .brew
+        case .dotnetTool: .dotnet
+        }
+    }
 }
 
 /// A formula and a cask can share the same bare name (e.g. "node" the
