@@ -53,6 +53,42 @@ struct ConfigStoreTests {
     }
 }
 
+@Suite("UserConfig.sources")
+struct UserConfigSourcesTests {
+    // Every config written before multi-source support lacks the key, and the
+    // daily launchd run reads it: a missing key must not turn into a parse error.
+    @Test("a config file without a sources key loads with brew only")
+    func missingKeyDefaultsToBrew() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let fileURL = directory.appendingPathComponent("config.json")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data(#"{"archiveDirectory": "/notes", "notify": true, "skipList": ["nspr"]}"#.utf8).write(to: fileURL)
+
+        let config = try FileConfigStore(fileURL: fileURL).load()
+
+        #expect(config.sources == [.brew])
+        #expect(config.skipList == ["nspr"])
+    }
+
+    @Test("sources survive a save and load")
+    func sourcesRoundTrip() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = FileConfigStore(fileURL: directory.appendingPathComponent("config.json"))
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let config = UserConfig(archiveDirectory: "/notes", skipList: [], notify: false, sources: [.brew, .dotnet])
+        try store.save(config)
+
+        #expect(try store.load().sources == [.brew, .dotnet])
+    }
+
+    @Test("the shipped default is brew only, so an upgrade changes nothing silently")
+    func defaultIsBrewOnly() {
+        #expect(UserConfig.default.sources == [.brew])
+    }
+}
+
 @Suite("ConfigStore.loadOrCreate")
 struct ConfigStoreLoadOrCreateTests {
     private func tempFileURL() -> URL {

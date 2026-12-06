@@ -7,6 +7,10 @@ struct UserConfig: Codable, Sendable, Equatable {
     var skipList: [String]
     var notify: Bool
 
+    /// Which ecosystems are checked. Brew only by default, so an upgrade never
+    /// starts checking something the user has not asked for.
+    var sources: [PackageSource] = [.brew]
+
     /// Written on first run when no config file exists yet.
     static var `default`: UserConfig {
         UserConfig(
@@ -31,5 +35,22 @@ struct UserConfig: Codable, Sendable, Equatable {
 
     func isSkipped(_ name: String) -> Bool {
         skipMatcher.matches(name)
+    }
+}
+
+extension UserConfig {
+    private enum CodingKeys: String, CodingKey {
+        case archiveDirectory, skipList, notify, sources
+    }
+
+    /// A config written before `sources` existed lacks the key; reading it must
+    /// not fail, since the daily run would stop over a file with nothing wrong.
+    /// In an extension so the memberwise initializer survives.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        archiveDirectory = try container.decode(String.self, forKey: .archiveDirectory)
+        skipList = try container.decode([String].self, forKey: .skipList)
+        notify = try container.decode(Bool.self, forKey: .notify)
+        sources = try container.decodeIfPresent([PackageSource].self, forKey: .sources) ?? [.brew]
     }
 }

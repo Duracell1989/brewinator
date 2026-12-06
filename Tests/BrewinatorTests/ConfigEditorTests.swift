@@ -34,6 +34,54 @@ struct ConfigEditorTests {
         #expect(try store.load().archiveDirectory == "/elsewhere")
     }
 
+    @Test("set sources takes a comma-separated list and persists it")
+    func setSources() throws {
+        let (editor, store) = editor(sample)
+
+        let message = try editor.set(key: "sources", value: "brew, dotnet")
+
+        #expect(try store.load().sources == [.brew, .dotnet])
+        #expect(message == "sources = brew, dotnet")
+    }
+
+    @Test("set sources rejects a source it does not know, naming the valid ones")
+    func setSourcesRejectsUnknown() {
+        let (editor, store) = editor(sample)
+
+        #expect(throws: ConfigEditorError.invalidValue(key: "sources", value: "brew,npm")) {
+            try editor.set(key: "sources", value: "brew,npm")
+        }
+        #expect((try? store.load().sources) == [.brew])
+        #expect(ConfigEditorError.invalidValue(key: "sources", value: "npm").description.contains("brew, dotnet"))
+    }
+
+    @Test("set sources rejects an empty list: with nothing enabled the daily run would check nothing and say nothing")
+    func setSourcesRejectsEmpty() {
+        let (editor, _) = editor(sample)
+
+        #expect(throws: ConfigEditorError.invalidValue(key: "sources", value: " , ")) {
+            try editor.set(key: "sources", value: " , ")
+        }
+    }
+
+    @Test("set sources drops a repeated source instead of storing it twice")
+    func setSourcesDeduplicates() throws {
+        let (editor, store) = editor(sample)
+
+        _ = try editor.set(key: "sources", value: "dotnet,brew,dotnet")
+
+        #expect(try store.load().sources == [.dotnet, .brew])
+    }
+
+    @Test("show lists the enabled sources")
+    func showListsSources() throws {
+        var config = sample
+        config.sources = [.brew, .dotnet]
+        let (editor, _) = editor(config)
+
+        #expect(try editor.show().contains("sources           brew, dotnet"))
+    }
+
     @Test("set notify parses a bool")
     func setNotify() throws {
         let (editor, store) = editor(sample)
