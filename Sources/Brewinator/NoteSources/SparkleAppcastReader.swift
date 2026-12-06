@@ -39,7 +39,7 @@ struct SparkleAppcastReader: Sendable {
         }
 
         let items = Self.items(in: appcast)
-        guard let match = VersionMatcher.matchRelease(in: items, version: targetVersion) else {
+        guard let match = VersionMatcher.matchRelease(in: items, version: targetVersion, fallsBackToNewest: false) else {
             return .success(ReleaseNotes(markdown: "_No release notes in the Sparkle feed — \(feed.absoluteString)_\n\n"))
         }
 

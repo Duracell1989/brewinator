@@ -29,14 +29,20 @@ enum VersionMatcher {
     /// either side; then a tag that is the version behind a name prefix
     /// (`lcms2.20`, `release-1.2`); then the first element (releases list
     /// newest first).
-    static func matchRelease<T: VersionTagged>(in releases: [T], version: String) -> T? {
+    ///
+    /// `fallsBackToNewest: false` is for feeds whose items are keyed by exactly
+    /// the version they ship (a Sparkle appcast): there a miss means the version
+    /// is not listed, and the newest item's notes would be archived under the
+    /// wrong version.
+    static func matchRelease<T: VersionTagged>(in releases: [T], version: String, fallsBackToNewest: Bool = true) -> T? {
         let target = version.lowercased().hasPrefix("v") ? String(version.lowercased().dropFirst()) : version.lowercased()
         let exact = releases.first { release in
             let tag = release.tagName.lowercased()
             let strippedTag = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
             return strippedTag == target
         }
-        return exact ?? releases.first { isPrefixed(tag: $0.tagName.lowercased(), version: target) } ?? releases.first
+        let matched = exact ?? releases.first { isPrefixed(tag: $0.tagName.lowercased(), version: target) }
+        return matched ?? (fallsBackToNewest ? releases.first : nil)
     }
 
     /// The character before the version must be a letter, `-` or `_`. A digit

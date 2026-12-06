@@ -190,4 +190,52 @@ struct SparkleAppcastTests {
         #expect(notes.markdown.contains("Changelog since Vivaldi"))
         #expect(!notes.markdown.contains("Inline copy, second best"))
     }
+
+    // The Unarchiver updates through MacPaw's DevMate, not Sparkle's own
+    // SUFeedURL, so nothing in the installed app points at the feed: it has to
+    // be registered. DevMate's feed is Sparkle-shaped, and the plain notes link
+    // redirects to a page that inlines a stylesheet.
+    @Test("The Unarchiver: the DevMate feed is registered in the live database")
+    func unarchiverFeedIsRegistered() {
+        #expect(ResolutionDatabase.live.sparkleFeeds["the-unarchiver"]?.host == "updateinfo.devmate.com")
+    }
+
+    @Test("DevMate feed: the matched item's notes page is read, without its stylesheet")
+    func devmateNotesPageIsReduced() async throws {
+        let feed = URL(string: "https://updateinfo.devmate.com/com.macpaw.site.theunarchiver/updates.xml")!
+        let notesURL = URL(string: "https://updates.devmate.com/releasenotes/147/com.macpaw.site.theunarchiver.html")!
+        var fetcher = FakeHTTPFetcher()
+        fetcher.respond(to: feed, data: try Fixture.data("sparkle-appcast-devmate-sample", extension: "xml"), statusCode: 200)
+        fetcher.respond(to: notesURL, data: try Fixture.data("devmate-notes-sample", extension: "html"), statusCode: 200)
+        let database = ResolutionDatabase.testDefaults.with(sparkleFeeds: ["the-unarchiver": feed])
+        let source = SparkleAppcast(httpFetcher: fetcher, database: database)
+
+        let result = await source.fetch(
+            OutdatedPackageInfo(name: "the-unarchiver", installedVersion: "4.3.8,146,1715865652", currentVersion: "4.3.9,147,1742287964", kind: .cask))
+        guard case .success(let notes) = result else {
+            Issue.record("expected success, got \(result)")
+            return
+        }
+        #expect(notes.markdown.contains("Minor bugs and known crashes"))
+        #expect(!notes.markdown.contains("box-sizing"))
+    }
+
+    // `VersionMatcher.matchRelease` falls back to the newest item, which suits
+    // a forge's release list but not a feed: a feed item is keyed by exactly the
+    // version it ships, so a miss means "not in the feed", and the newest item's
+    // notes would be archived under the wrong version for good.
+    @Test("a version the feed does not list is reported as missing, not given the newest item's notes")
+    func unlistedVersionIsNotGivenTheNewestNotes() async throws {
+        var fetcher = FakeHTTPFetcher()
+        fetcher.respond(to: vivaldiFeed, data: try Fixture.data("sparkle-appcast-description-sample", extension: "xml"), statusCode: 200)
+        let source = SparkleAppcast(httpFetcher: fetcher, database: testDatabase)
+
+        let result = await source.fetch(vivaldiPackage(current: "9.9.9"))
+        guard case .success(let notes) = result else {
+            Issue.record("expected success, got \(result)")
+            return
+        }
+        #expect(notes.markdown.contains("No release notes in the Sparkle feed"))
+        #expect(!notes.markdown.contains("Kill switch"))
+    }
 }

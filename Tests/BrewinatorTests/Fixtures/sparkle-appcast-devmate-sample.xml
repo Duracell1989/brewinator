@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+	<channel>
+		<title>The  Unarchiver</title>
+		<link></link>
+		<description></description>
+		<language>en</language>
+		<item>
+			<title>147</title>
+			<sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+			<sparkle:releaseNotesLink>https://updates.devmate.com/releasenotes/147/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<sparkle:releaseNotesLink xml:lang="en">https://updates.devmate.com/releasenotes/147/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<pubDate>Tue, 18 Mar 2025 08:31:53 +0000</pubDate>
+			<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/147/1742287964/TheUnarchiver-147.zip" length="23957450" type="application/octet-stream" sparkle:version="147" sparkle:shortVersionString="4.3.9"/>
+			<sparkle:deltas>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/147/1742287964/143.delta" sparkle:version="147" sparkle:shortVersionString="4.3.9" sparkle:deltaFrom="143" length="9544900" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/147/1742287964/145.delta" sparkle:version="147" sparkle:shortVersionString="4.3.9" sparkle:deltaFrom="145" length="2227139" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/147/1742287964/146.delta" sparkle:version="147" sparkle:shortVersionString="4.3.9" sparkle:deltaFrom="146" length="2212554" type="application/octet-stream"/>
+			</sparkle:deltas>
+		</item>
+<item>
+			<title>146</title>
+			<sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+			<sparkle:releaseNotesLink>https://updates.devmate.com/releasenotes/146/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<sparkle:releaseNotesLink xml:lang="en">https://updates.devmate.com/releasenotes/146/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<pubDate>Thu, 16 May 2024 13:04:34 +0000</pubDate>
+			<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/146/1715865652/TheUnarchiver-146.zip" length="22126315" type="application/octet-stream" sparkle:version="146" sparkle:shortVersionString="4.3.8"/>
+			<sparkle:deltas>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/146/1715865652/139.delta" sparkle:version="146" sparkle:shortVersionString="4.3.8" sparkle:deltaFrom="139" length="7786186" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/146/1715865652/143.delta" sparkle:version="146" sparkle:shortVersionString="4.3.8" sparkle:deltaFrom="143" length="7649008" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/146/1715865652/145.delta" sparkle:version="146" sparkle:shortVersionString="4.3.8" sparkle:deltaFrom="145" length="105762" type="application/octet-stream"/>
+			</sparkle:deltas>
+		</item>
+<item>
+			<title>145</title>
+			<sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+			<sparkle:releaseNotesLink>https://updates.devmate.com/releasenotes/145/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<sparkle:releaseNotesLink xml:lang="en">https://updates.devmate.com/releasenotes/145/com.macpaw.site.theunarchiver.html</sparkle:releaseNotesLink>
+			<pubDate>Tue, 14 May 2024 12:44:07 +0000</pubDate>
+			<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/145/1715684270/TheUnarchiver-145.zip" length="22115554" type="application/octet-stream" sparkle:version="145" sparkle:shortVersionString="4.3.7"/>
+			<sparkle:deltas>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/145/1715684270/137.delta" sparkle:version="145" sparkle:shortVersionString="4.3.7" sparkle:deltaFrom="137" length="8459695" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/145/1715684270/139.delta" sparkle:version="145" sparkle:shortVersionString="4.3.7" sparkle:deltaFrom="139" length="7775343" type="application/octet-stream"/>
+				<enclosure url="https://dl.devmate.com/com.macpaw.site.theunarchiver/145/1715684270/143.delta" sparkle:version="145" sparkle:shortVersionString="4.3.7" sparkle:deltaFrom="143" length="7637878" type="application/octet-stream"/>
+			</sparkle:deltas>
+		</item>
+</channel>
+</rss>
