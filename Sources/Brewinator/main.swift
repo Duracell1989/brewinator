@@ -58,7 +58,9 @@ do {
 let brewClient = ProcessBrewClient()
 let logger = StderrLogger()
 
-if command.update {
+// `brew update` only refreshes Homebrew's own metadata, so it is pointless
+// (and a needless network call) when brew is not an enabled source.
+if command.update, config.sources.contains(.brew) {
     print("Updating Homebrew...")
     do {
         try await brewClient.update()
@@ -78,8 +80,14 @@ let database = ResolutionDatabase.live
 // within each group is irrelevant - every `canHandle` is an exact, mutually
 // exclusive match - but the last entry is the one broad predicate, so it has
 // to stay last: anything it moves ahead of, it would hijack.
+let providers: [OutdatedProvider] = config.sources.map { source in
+    switch source {
+    case .brew: BrewOutdatedProvider(client: brewClient)
+    case .dotnet: DotnetToolProvider(lister: ProcessDotnetToolLister(), httpFetcher: httpFetcher)
+    }
+}
 let sync = BrewNotesSync(
-    brewClient: brewClient,
+    providers: providers,
     archiveStore: FileArchiveStore(directory: URL(fileURLWithPath: config.archiveDirectory)),
     resolver: Resolver(sources: [
         JetBrainsProducts(httpFetcher: httpFetcher, database: database),
