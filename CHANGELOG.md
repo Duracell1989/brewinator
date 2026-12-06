@@ -8,6 +8,14 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+### Added
+
+- `the-unarchiver` reads MacPaw's DevMate feed (`updateinfo.devmate.com`), instead of reporting "No forge repo detected". The app updates through DevMate, so it carries no `SUFeedURL` for the installed-app fallback to find; the feed is Sparkle-shaped and links an HTML notes page per version.
+
+### Fixed
+
+- A Sparkle feed that does not list the requested version now archives "No release notes in the Sparkle feed" instead of the newest item's notes under the wrong version. Forge release lists keep the newest-release fallback.
+
 ## [0.19.0] - 2026-12-04
 
 ### Added

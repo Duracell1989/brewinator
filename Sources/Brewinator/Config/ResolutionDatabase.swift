@@ -176,7 +176,12 @@ struct ResolutionDatabase: Sendable, Equatable, Codable {
             ),
         ],
         sparkleFeeds: [
-            "vivaldi": URL(string: "https://update.vivaldi.com/update/1.0/public/mac/appcast.xml")!
+            "vivaldi": URL(string: "https://update.vivaldi.com/update/1.0/public/mac/appcast.xml")!,
+            // The Unarchiver updates through MacPaw's DevMate, which has no
+            // `SUFeedURL` for `AppBundleReleaseNotes` to discover, so the feed
+            // is registered. It is Sparkle-shaped: each item names its version
+            // in `sparkle:shortVersionString` and links an HTML notes page.
+            "the-unarchiver": URL(string: "https://updateinfo.devmate.com/com.macpaw.site.theunarchiver/updates.xml")!,
         ],
         jetbrainsCodes: [
             "jetbrains-toolbox": "TBA"

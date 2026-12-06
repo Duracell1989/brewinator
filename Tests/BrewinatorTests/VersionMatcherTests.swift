@@ -101,6 +101,13 @@ struct VersionMatcherMatchReleaseTests {
         #expect(VersionMatcher.matchRelease(in: releases, version: "9.9.9")?.tagName == "v2.0.0")
     }
 
+    @Test("with the fallback off, no match returns nil")
+    func noFallbackReturnsNil() {
+        let releases = [FakeRelease(tagName: "v2.0.0"), FakeRelease(tagName: "v1.0.0")]
+        #expect(VersionMatcher.matchRelease(in: releases, version: "9.9.9", fallsBackToNewest: false) == nil)
+        #expect(VersionMatcher.matchRelease(in: releases, version: "1.0.0", fallsBackToNewest: false)?.tagName == "v1.0.0")
+    }
+
     @Test("empty list returns nil")
     func emptyList() {
         #expect(VersionMatcher.matchRelease(in: [FakeRelease](), version: "1.0.0") == nil)
