@@ -8,6 +8,8 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-06
+
 ### Added
 
 - Global .NET tools as a second source. `brewinator config set sources brew,dotnet` also compares `dotnet tool list -g` with NuGet (stable versions only) and archives release notes from the repository each package's nuspec names. The default stays `["brew"]`, so an upgrade changes nothing until you opt in, and a config file without the `sources` key keeps loading.
