@@ -14,10 +14,14 @@ extension ConfigEditorError: CustomStringConvertible, LocalizedError {
         switch self {
         case .unknownKey(let key):
             return """
-                \(key) is not a setting. Valid keys: archiveDirectory, notify.
+                \(key) is not a setting. Valid keys: archiveDirectory, notify, sources.
                 The skip list has its own verbs: brewinator config skip add|remove.
                 """
         case .invalidValue(let key, let value):
+            if key == "sources" {
+                let valid = PackageSource.allCases.map(\.rawValue).joined(separator: ", ")
+                return "\(value) is not a valid value for sources. Give a comma-separated list of at least one of: \(valid)."
+            }
             return "\(value) is not a valid value for \(key). Expected true or false."
         case .invalidPath(let value):
             let shown = value.isEmpty ? "an empty path" : value
@@ -49,6 +53,7 @@ struct ConfigEditor {
               archiveDirectory  \(config.archiveDirectory)
               skipList          \(skipList)
               notify            \(config.notify)
+              sources           \(config.sources.map(\.rawValue).joined(separator: ", "))
 
             Skipped by brewinator itself (no release notes published anywhere):
               \(BuiltInSkipList.patterns.joined(separator: ", "))
@@ -72,6 +77,10 @@ struct ConfigEditor {
             }
             config.notify = flag
             stored = value
+        case "sources":
+            let sources = try Self.parsedSources(value)
+            config.sources = sources
+            stored = sources.map(\.rawValue).joined(separator: ", ")
         default:
             throw ConfigEditorError.unknownKey(key)
         }
@@ -120,6 +129,21 @@ struct ConfigEditor {
     private func loadConfig() throws -> (config: UserConfig, notice: String) {
         let loaded = try store.loadOrCreate(default: UserConfig.default)
         return (loaded.config, loaded.created ? "Created a default config at \(store.path)\n\n" : "")
+    }
+
+    /// Order kept, repeats dropped. An empty list is refused: with nothing
+    /// enabled the daily run would check nothing and say nothing.
+    private static func parsedSources(_ value: String) throws -> [PackageSource] {
+        let names = value.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        var sources: [PackageSource] = []
+        for name in names {
+            guard let source = PackageSource(rawValue: name) else {
+                throw ConfigEditorError.invalidValue(key: "sources", value: value)
+            }
+            if !sources.contains(source) { sources.append(source) }
+        }
+        guard !sources.isEmpty else { throw ConfigEditorError.invalidValue(key: "sources", value: value) }
+        return sources
     }
 
     /// An unexpanded `~` (quoted, or from a script or launchd plist) used to be

@@ -90,6 +90,6 @@ struct BrewNotesSyncSummaryTests {
         _ = try await sync.run()
 
         let remaining = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
-        #expect(remaining == ["node (formula) - 23.0.0.md"])
+        #expect(remaining == ["[brew] node (formula) - 23.0.0.md"])
     }
 }

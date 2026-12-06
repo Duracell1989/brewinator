@@ -4,8 +4,21 @@ protocol ArchiveStore: Sendable {
     func existingFile(for package: OutdatedPackageInfo) -> Bool
     func write(_ notes: ReleaseNotes, for package: OutdatedPackageInfo) throws
     func prune(keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher) throws -> [URL]
+    /// As above, but a source whose outdated list could not be read keeps every
+    /// one of its notes: "unknown" must never be treated as "upgraded away".
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL]
     /// Writes the no-notes summary, or removes it when `markdown` is nil.
     func writeSummary(_ markdown: String?) throws
+}
+
+extension ArchiveStore {
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL] {
+        try prune(keeping: outdatedIdentities, skippedBy: skipped)
+    }
 }
 
 final class FileArchiveStore: ArchiveStore {
@@ -17,6 +30,7 @@ final class FileArchiveStore: ArchiveStore {
 
     func existingFile(for package: OutdatedPackageInfo) -> Bool {
         FileManager.default.fileExists(atPath: targetURL(for: package).path)
+            || FileManager.default.fileExists(atPath: legacyURL(for: package).path)
     }
 
     /// Atomic: content lands in a temp file and is only moved into place once
@@ -42,6 +56,12 @@ final class FileArchiveStore: ArchiveStore {
     /// Keyed by `(name, kind)` so a same-named formula and cask aren't
     /// conflated. `FileManager.trashItem` handles Trash-name collisions itself.
     func prune(keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher) throws -> [URL] {
+        try prune(keeping: outdatedIdentities, skippedBy: skipped, preservingSources: [])
+    }
+
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL] {
         guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
 
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
@@ -52,6 +72,7 @@ final class FileArchiveStore: ArchiveStore {
             guard let identity = Self.packageIdentity(fromArchiveFilename: file.deletingPathExtension().lastPathComponent) else {
                 continue
             }
+            guard !preservingSources.contains(identity.kind.source) else { continue }
             guard skipped.matches(identity.name) || !outdatedIdentities.contains(identity) else { continue }
 
             try FileManager.default.trashItem(at: file, resultingItemURL: nil)
@@ -79,23 +100,49 @@ final class FileArchiveStore: ArchiveStore {
     }
 
     private func targetURL(for package: OutdatedPackageInfo) -> URL {
-        directory.appendingPathComponent("\(package.name) (\(package.kind.rawValue)) - \(package.cleanCurrentVersion).md")
+        directory.appendingPathComponent("\(package.kind.source.filenamePrefix)\(Self.unprefixedBase(of: package)).md")
     }
 
-    /// Strips the " (<kind>) - <version>" suffix off an archive filename's
-    /// base, e.g. "node (formula) - 23.0.0" -> "node".
+    /// The name notes were archived under before the source prefix existed.
+    /// Only brew notes can have one; counting it as the existing note keeps the
+    /// first run after the change from fetching a still-outdated package again
+    /// and leaving two copies side by side.
+    private func legacyURL(for package: OutdatedPackageInfo) -> URL {
+        directory.appendingPathComponent("\(Self.unprefixedBase(of: package)).md")
+    }
+
+    private static func unprefixedBase(of package: OutdatedPackageInfo) -> String {
+        "\(package.name) (\(package.kind.rawValue)) - \(package.cleanCurrentVersion)"
+    }
+
+    /// Strips the source prefix and the " (<kind>) - <version>" suffix off an
+    /// archive filename's base, e.g. "[brew] node (formula) - 23.0.0" -> "node".
     static func packageName(fromArchiveFilename base: String) -> String? {
         packageIdentity(fromArchiveFilename: base)?.name
     }
 
-    /// "node (formula) - 23.0.0" -> ("node", .formula). Nil if the shape doesn't
-    /// parse or the kind isn't recognised.
+    /// "[brew] node (formula) - 23.0.0" -> ("node", .formula). The source prefix
+    /// is optional (older archives have none) but, when present, has to agree
+    /// with the kind. Nil if the shape doesn't parse, the kind isn't
+    /// recognised or the prefix contradicts it: an unparseable file is never
+    /// pruned, which is the safe way to fail.
     private static func packageIdentity(fromArchiveFilename base: String) -> ArchivePackageIdentity? {
-        guard let openRange = base.range(of: " (") else { return nil }
-        let name = String(base[base.startIndex..<openRange.lowerBound])
-        let afterOpen = base[openRange.upperBound...]
+        var rest = Substring(base)
+        var prefixSource: PackageSource?
+        if rest.hasPrefix("[") {
+            guard let close = rest.range(of: "] ") else { return nil }
+            let label = rest[rest.index(after: rest.startIndex)..<close.lowerBound]
+            guard let source = PackageSource(rawValue: String(label)) else { return nil }
+            prefixSource = source
+            rest = rest[close.upperBound...]
+        }
+
+        guard let openRange = rest.range(of: " (") else { return nil }
+        let name = String(rest[rest.startIndex..<openRange.lowerBound])
+        let afterOpen = rest[openRange.upperBound...]
         guard let closeIndex = afterOpen.firstIndex(of: ")") else { return nil }
         guard let kind = PackageKind(rawValue: String(afterOpen[afterOpen.startIndex..<closeIndex])) else { return nil }
+        if let prefixSource, prefixSource != kind.source { return nil }
         return ArchivePackageIdentity(name: name, kind: kind)
     }
 }

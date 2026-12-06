@@ -14,7 +14,8 @@ Brewinator checks `brew outdated` against a curated, in-repo database of where r
 
 - Fetches release notes for outdated packages from GitHub, GitLab, Gitea, Sparkle appcasts, JetBrains, and several vendor-specific sources
 - Falls back to the cask's own installed app - its bundled `ReleaseNotes.html`, or the Sparkle feed named by its `Info.plist` - for vendors that publish no changelog anywhere else (Proton Drive, ProtonVPN, Telegram)
-- Archives one Markdown file per package (e.g. `node (formula) - 23.0.0.md`)
+- Checks more than Homebrew: set `sources` to `brew`, `dotnet` or both, and global .NET tools are compared against NuGet, with release notes from the forge their package names
+- Archives one Markdown file per package, named for its source (e.g. `[brew] node (formula) - 23.0.0.md`, `[dotnet] csharpier (dotnetTool) - 1.4.2.md`)
 - Prunes archives for packages that have since been upgraded or added to the skip list - always to Trash, never deleted outright
 - Skip list supports exact names and `*` globs
 - Existing archive files act as the state store - no separate tracking file, so a package's notes are only fetched once per version
@@ -43,25 +44,28 @@ Upgrades follow the usual `brew upgrade` / `brew upgrade brewinator`. What chang
 
 ## Configuration
 
-Brewinator reads `~/.config/brewinator/config.json` on every run, and writes a default one on first run - archiving to `~/Brew Release Notes` until you point it somewhere else:
+Brewinator reads `~/.config/brewinator/config.json` on every run, and writes a default one on first run - archiving to `~/Mac Updates` until you point it somewhere else:
 
 ```json
 {
   "archiveDirectory": "/path/to/your/notes/archive",
   "skipList": [],
-  "notify": false
+  "notify": false,
+  "sources": ["brew"]
 }
 ```
 
 - `archiveDirectory` - where release-note Markdown files are written; created automatically if it doesn't exist.
 - `skipList` - package names to skip; exact match or `*` glob (e.g. `"proton-*"`).
+- `sources` - which ecosystems are checked: `brew` (formulae and casks), `dotnet` (global .NET tools, `dotnet tool list -g`). Defaults to `["brew"]`, and a config without the key keeps it. Set it with `brewinator config set sources brew,dotnet`. `brew update` only runs when `brew` is enabled.
 - `notify` - post a desktop notification at the end of every run, including quiet ones, so an absent notification means the run did not happen. The notification carries Script Editor's name and icon; `display notification` provides no way to change either. If none appears, check System Settings > Notifications for the Script Editor entry.
 
 Edit the JSON directly, or use the CLI:
 
 ```
 brewinator config                                     # where it lives, what's in it
-brewinator config set archiveDirectory ~/Notes/Brew
+brewinator config set archiveDirectory ~/Notes/Updates
+brewinator config set sources brew,dotnet
 brewinator config skip add spotify
 brewinator config skip remove spotify
 ```

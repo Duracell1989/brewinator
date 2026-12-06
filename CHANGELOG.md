@@ -8,6 +8,16 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+### Added
+
+- Global .NET tools as a second source. `brewinator config set sources brew,dotnet` also compares `dotnet tool list -g` with NuGet (stable versions only) and archives release notes from the repository each package's nuspec names. The default stays `["brew"]`, so an upgrade changes nothing until you opt in, and a config file without the `sources` key keeps loading.
+- Archived notes are named for their source: `[brew] node (formula) - 23.0.0.md`, `[dotnet] ilspycmd (dotnetTool) - 11.2.0.md`. Notes archived before the prefix existed keep working: they still count as the existing note, so nothing is fetched twice, and they are pruned once the package is upgraded.
+
+### Changed
+
+- The default archive folder for a new config is `~/Mac Updates` (was `~/Brew Release Notes`). An existing config keeps its path.
+- A source that cannot be read (garbled `brew outdated`, NuGet unreachable) keeps its archived notes instead of reading as "nothing outdated". The run throws only when every enabled source fails.
+
 ## [0.20.0] - 2026-12-06
 
 ### Added

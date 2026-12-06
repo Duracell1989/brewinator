@@ -13,11 +13,13 @@ struct SyncResult: Sendable, Equatable {
     let trashedFiles: [URL]
 }
 
-/// Ties BrewClient + ArchiveStore + Resolver + UserConfig together. A garbled
-/// `brew outdated` throws out of `outdated()` before prune or fetch, so the
-/// archive is never wiped by a broken snapshot.
+/// Ties the outdated providers + ArchiveStore + Resolver + UserConfig together.
+/// A provider whose answer cannot be trusted (a garbled `brew outdated`, an
+/// unreachable NuGet) never reads as "nothing outdated": its source's archived
+/// notes are kept, and when every provider fails the run throws before prune or
+/// fetch, so the archive is never wiped by a broken snapshot.
 struct BrewNotesSync: Sendable {
-    let brewClient: BrewClient
+    let providers: [OutdatedProvider]
     let archiveStore: ArchiveStore
     let resolver: Resolver
     let config: UserConfig
@@ -28,24 +30,28 @@ struct BrewNotesSync: Sendable {
     /// `onOutdated` fires before prune and before the first fetch, so the CLI's
     /// listing appears immediately rather than after every network round trip.
     func run(onOutdated: ([OutdatedPackageInfo]) -> Void = { _ in }) async throws -> SyncResult {
-        let outdated = try await brewClient.outdated()
-
-        // Unlike `outdated()`, a failed `brew info` must not abort the sync - it
-        // only costs forge-repo resolution for the packages it covers. Queried
-        // by full name so a tapped formula can't be shadowed by a core one.
-        let formulaInfo = (try? await brewClient.formulaInfo(names: outdated.formulae.map(\.fullName))) ?? [:]
-        let caskInfo = (try? await brewClient.caskInfo(names: outdated.casks.map(\.name))) ?? [:]
-
-        let allPackages =
-            outdated.formulae.map { Self.enrich($0, with: formulaInfo) }
-            + outdated.casks.map { Self.enrich($0, with: caskInfo) }
+        var allPackages: [OutdatedPackageInfo] = []
+        var failedSources: Set<PackageSource> = []
+        var firstError: Error?
+        for provider in providers {
+            do {
+                allPackages += try await provider.outdated()
+            } catch {
+                failedSources.insert(provider.source)
+                firstError = firstError ?? error
+                logger.warn("\(provider.source.rawValue): could not list what is outdated - \(error)")
+            }
+        }
+        if let firstError, failedSources.count == providers.count {
+            throw firstError
+        }
 
         onOutdated(allPackages)
 
         // Computed before skip filtering, so a still-outdated but newly
         // skip-listed package is trashed rather than kept.
         let outdatedIdentities = Set(allPackages.map(\.archiveIdentity))
-        let trashed = try archiveStore.prune(keeping: outdatedIdentities, skippedBy: config.skipMatcher)
+        let trashed = try archiveStore.prune(keeping: outdatedIdentities, skippedBy: config.skipMatcher, preservingSources: failedSources)
 
         // A failed summary write must not cost the notes themselves.
         do {
@@ -80,21 +86,22 @@ struct BrewNotesSync: Sendable {
         return SyncResult(outdated: allPackages, newItems: newItems, trashedFiles: trashed)
     }
 
-    /// Joined on `fullName`, which both kinds' info dictionaries are keyed by:
-    /// formulae by `full_name`, casks by `.token` (`outdated.rb:205` emits
-    /// `name: c.token`, so a cask's `fullName` is that same token).
-    private static func enrich(_ package: OutdatedPackageInfo, with info: [String: PackageURLInfo]) -> OutdatedPackageInfo {
-        guard let match = info[package.fullName] else { return package }
-        var enriched = package
-        enriched.stableURL = match.stableURL
-        enriched.homepage = match.homepage
-        enriched.headURL = match.headURL
-        return enriched
-    }
-
     /// Every `NoteSource` returns body content only, so the header is the
     /// orchestrator's job. Uses the **raw** versions, not the cleaned ones.
     private static func markdown(for package: OutdatedPackageInfo, body: String) -> String {
         "## \(package.name) (\(package.installedVersion) → \(package.currentVersion))\n\n" + body
+    }
+}
+
+extension BrewNotesSync {
+    /// Brew only - what the sync was before it knew other ecosystems.
+    init(brewClient: BrewClient, archiveStore: ArchiveStore, resolver: Resolver, config: UserConfig, logger: SyncLogger = StderrLogger()) {
+        self.init(
+            providers: [BrewOutdatedProvider(client: brewClient)],
+            archiveStore: archiveStore,
+            resolver: resolver,
+            config: config,
+            logger: logger
+        )
     }
 }

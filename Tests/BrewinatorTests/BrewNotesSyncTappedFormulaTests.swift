@@ -48,7 +48,7 @@ struct BrewNotesSyncTappedFormulaTests {
 
         _ = try await sync.run()
 
-        let content = try String(contentsOf: directory.appendingPathComponent("sometool (formula) - 0.4.1.md"), encoding: .utf8)
+        let content = try String(contentsOf: directory.appendingPathComponent("[brew] sometool (formula) - 0.4.1.md"), encoding: .utf8)
         #expect(content.contains("stableURL=https://example.com/sometool/v0.4.1.tar.gz"))
     }
 
@@ -70,7 +70,7 @@ struct BrewNotesSyncTappedFormulaTests {
         let result = try await sync.run()
 
         #expect(result.newItems.map(\.name) == ["sometool"])
-        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["sometool (formula) - 0.4.1.md"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["[brew] sometool (formula) - 0.4.1.md"])
     }
 
     /// `config skip add sometool` means the short name; the full name is an
