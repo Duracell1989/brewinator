@@ -4,8 +4,21 @@ protocol ArchiveStore: Sendable {
     func existingFile(for package: OutdatedPackageInfo) -> Bool
     func write(_ notes: ReleaseNotes, for package: OutdatedPackageInfo) throws
     func prune(keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher) throws -> [URL]
+    /// As above, but a source whose outdated list could not be read keeps every
+    /// one of its notes: "unknown" must never be treated as "upgraded away".
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL]
     /// Writes the no-notes summary, or removes it when `markdown` is nil.
     func writeSummary(_ markdown: String?) throws
+}
+
+extension ArchiveStore {
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL] {
+        try prune(keeping: outdatedIdentities, skippedBy: skipped)
+    }
 }
 
 final class FileArchiveStore: ArchiveStore {
@@ -43,6 +56,12 @@ final class FileArchiveStore: ArchiveStore {
     /// Keyed by `(name, kind)` so a same-named formula and cask aren't
     /// conflated. `FileManager.trashItem` handles Trash-name collisions itself.
     func prune(keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher) throws -> [URL] {
+        try prune(keeping: outdatedIdentities, skippedBy: skipped, preservingSources: [])
+    }
+
+    func prune(
+        keeping outdatedIdentities: Set<ArchivePackageIdentity>, skippedBy skipped: SkipMatcher, preservingSources: Set<PackageSource>
+    ) throws -> [URL] {
         guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
 
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
@@ -53,6 +72,7 @@ final class FileArchiveStore: ArchiveStore {
             guard let identity = Self.packageIdentity(fromArchiveFilename: file.deletingPathExtension().lastPathComponent) else {
                 continue
             }
+            guard !preservingSources.contains(identity.kind.source) else { continue }
             guard skipped.matches(identity.name) || !outdatedIdentities.contains(identity) else { continue }
 
             try FileManager.default.trashItem(at: file, resultingItemURL: nil)
