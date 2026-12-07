@@ -59,4 +59,16 @@ struct CommandDispatchTests {
 
         #expect(!command.update)
     }
+
+    /// `pins` fetches over the network, which the synchronous auxiliary path
+    /// cannot await, so it must come out of dispatch as its own case.
+    @Test("pins dispatches to its own case, not the synchronous auxiliary path")
+    func pinsYieldsPinsCommand() throws {
+        let parsed = try BrewinatorCommand.parseAsRoot(["pins"])
+
+        guard case .pins = CommandDispatch.dispatch(for: parsed) else {
+            Issue.record("expected the pins command")
+            return
+        }
+    }
 }

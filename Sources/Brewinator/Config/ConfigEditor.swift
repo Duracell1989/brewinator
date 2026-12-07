@@ -4,6 +4,7 @@ enum ConfigEditorError: Error, Sendable, Equatable {
     case unknownKey(String)
     case invalidValue(key: String, value: String)
     case invalidPath(String)
+    case invalidRepoRoot(String)
 }
 
 /// ArgumentParser prints a thrown error straight to the terminal, so an
@@ -14,7 +15,7 @@ extension ConfigEditorError: CustomStringConvertible, LocalizedError {
         switch self {
         case .unknownKey(let key):
             return """
-                \(key) is not a setting. Valid keys: archiveDirectory, notify, sources.
+                \(key) is not a setting. Valid keys: archiveDirectory, notify, sources, dotnetRepoRoots.
                 The skip list has its own verbs: brewinator config skip add|remove.
                 """
         case .invalidValue(let key, let value):
@@ -29,6 +30,11 @@ extension ConfigEditorError: CustomStringConvertible, LocalizedError {
                 \(shown) cannot be used as archiveDirectory.
                 Give an absolute path, or one starting with ~ - anything else resolves against \
                 whatever directory the run happens to start in.
+                """
+        case .invalidRepoRoot(let value):
+            return """
+                \(value) cannot be used in dotnetRepoRoots.
+                Give absolute paths, or ones starting with ~, separated by commas.
                 """
         }
     }
@@ -54,6 +60,7 @@ struct ConfigEditor {
               skipList          \(skipList)
               notify            \(config.notify)
               sources           \(config.sources.map(\.rawValue).joined(separator: ", "))
+              dotnetRepoRoots   \(config.dotnetRepoRoots.isEmpty ? "(none)" : config.dotnetRepoRoots.joined(separator: ", "))
 
             Skipped by brewinator itself (no release notes published anywhere):
               \(BuiltInSkipList.patterns.joined(separator: ", "))
@@ -81,6 +88,10 @@ struct ConfigEditor {
             let sources = try Self.parsedSources(value)
             config.sources = sources
             stored = sources.map(\.rawValue).joined(separator: ", ")
+        case "dotnetRepoRoots":
+            let roots = try Self.parsedRepoRoots(value)
+            config.dotnetRepoRoots = roots
+            stored = roots.joined(separator: ", ")
         default:
             throw ConfigEditorError.unknownKey(key)
         }
@@ -144,6 +155,19 @@ struct ConfigEditor {
         }
         guard !sources.isEmpty else { throw ConfigEditorError.invalidValue(key: "sources", value: value) }
         return sources
+    }
+
+    /// Same rule as the archive folder: absolute, `~` expanded. Empty clears the
+    /// list - unlike `sources`, nothing breaks when no root is set.
+    private static func parsedRepoRoots(_ value: String) throws -> [String] {
+        let entries = value.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        var roots: [String] = []
+        for entry in entries {
+            let expanded = (entry as NSString).expandingTildeInPath
+            guard expanded.hasPrefix("/") else { throw ConfigEditorError.invalidRepoRoot(entry) }
+            if !roots.contains(expanded) { roots.append(expanded) }
+        }
+        return roots
     }
 
     /// An unexpanded `~` (quoted, or from a script or launchd plist) used to be

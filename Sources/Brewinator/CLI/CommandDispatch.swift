@@ -10,9 +10,12 @@ enum CommandDispatch {
     enum Dispatch {
         case auxiliary(ParsableCommand)
         case root(BrewinatorCommand)
+        /// Needs the network, so `main.swift` awaits it instead of calling `run()`.
+        case pins(PinsCommand)
     }
 
     static func dispatch(for parsed: ParsableCommand) -> Dispatch {
+        if let pins = parsed as? PinsCommand { return .pins(pins) }
         guard let root = parsed as? BrewinatorCommand else { return .auxiliary(parsed) }
         return .root(root)
     }

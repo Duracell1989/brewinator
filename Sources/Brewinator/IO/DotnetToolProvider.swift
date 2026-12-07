@@ -70,15 +70,14 @@ struct DotnetToolProvider: OutdatedProvider {
 
     var source: PackageSource { .dotnet }
 
-    private static let flatContainer = "https://api.nuget.org/v3-flatcontainer"
-
     func outdated() async throws -> [OutdatedPackageInfo] {
+        let lookup = NuGetVersionLookup(httpFetcher: httpFetcher)
         var outdated: [OutdatedPackageInfo] = []
         for tool in try await lister.installedGlobalTools() {
             let lowerID = tool.id.lowercased()
             // A failed lookup throws rather than skipping the tool: skipping
             // would read as "up to date" and prune the tool's note.
-            guard let latest = try await latestStableVersion(of: lowerID, id: tool.id),
+            guard let latest = try await lookup.latestStableVersion(of: tool.id),
                 VersionOrdering.isNewer(latest, than: tool.version)
             else { continue }
 
@@ -94,22 +93,8 @@ struct DotnetToolProvider: OutdatedProvider {
         return outdated
     }
 
-    private func latestStableVersion(of lowerID: String, id: String) async throws -> String? {
-        guard let url = URL(string: "\(Self.flatContainer)/\(lowerID)/index.json") else { throw DotnetToolError.lookupFailed(id: id) }
-        let (data, status) = try await httpFetcher.fetch(url)
-        guard status == 200, let index = try? JSONDecoder().decode(NuGetVersionIndex.self, from: data) else {
-            throw DotnetToolError.lookupFailed(id: id)
-        }
-        return index.versions
-            .filter { !VersionOrdering.isPrerelease($0) }
-            .reduce(nil as String?) { newest, version in
-                guard let newest else { return version }
-                return VersionOrdering.isNewer(version, than: newest) ? version : newest
-            }
-    }
-
     private func nuspecURLs(lowerID: String, version: String) async -> (repository: String?, project: String?)? {
-        guard let url = URL(string: "\(Self.flatContainer)/\(lowerID)/\(version.lowercased())/\(lowerID).nuspec"),
+        guard let url = URL(string: "\(NuGetVersionLookup.flatContainer)/\(lowerID)/\(version.lowercased())/\(lowerID).nuspec"),
             let (data, status) = try? await httpFetcher.fetch(url), status == 200
         else { return nil }
         return Self.nuspecURLs((String(bytes: data, encoding: .utf8) ?? ""))
@@ -131,8 +116,4 @@ struct DotnetToolProvider: OutdatedProvider {
         else { return nil }
         return String(text[range])
     }
-}
-
-private struct NuGetVersionIndex: Decodable {
-    let versions: [String]
 }
