@@ -12,7 +12,7 @@ struct BrewinatorCommand: ParsableCommand {
             shows where it lives and what's in it. `brewinator pins` compares the dotnet \
             tools pinned in your repos with the newest on NuGet.
             """,
-        version: "0.21.0",
+        version: "0.22.0",
         subcommands: [ConfigCommand.self, PinsCommand.self]
     )
 
