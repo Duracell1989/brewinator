@@ -8,6 +8,11 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+### Added
+
+- `brewinator pins` compares the .NET tools pinned in your repos' `dotnet-tools.json` (repo root or `.config/`) with the newest stable version on NuGet, and shows which repos are behind. A report only: nothing is archived, and a failed NuGet lookup shows that tool as unknown instead of failing the report.
+- `dotnetRepoRoots` setting, the folders `pins` searches (children and grandchildren of each). Empty by default; `brewinator config set dotnetRepoRoots ~/Repos`. A config file without the key keeps loading.
+
 ## [0.21.0] - 2026-12-06
 
 ### Added

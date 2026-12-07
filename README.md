@@ -15,6 +15,7 @@ Brewinator checks `brew outdated` against a curated, in-repo database of where r
 - Fetches release notes for outdated packages from GitHub, GitLab, Gitea, Sparkle appcasts, JetBrains, and several vendor-specific sources
 - Falls back to the cask's own installed app - its bundled `ReleaseNotes.html`, or the Sparkle feed named by its `Info.plist` - for vendors that publish no changelog anywhere else (Proton Drive, ProtonVPN, Telegram)
 - Checks more than Homebrew: set `sources` to `brew`, `dotnet` or both, and global .NET tools are compared against NuGet, with release notes from the forge their package names
+- Shows drift in the tools your repos pin: `brewinator pins` compares every `dotnet-tools.json` under your repo folders with NuGet's newest stable version (a report only, nothing is archived)
 - Archives one Markdown file per package, named for its source (e.g. `[brew] node (formula) - 23.0.0.md`, `[dotnet] csharpier (dotnetTool) - 1.4.2.md`)
 - Prunes archives for packages that have since been upgraded or added to the skip list - always to Trash, never deleted outright
 - Skip list supports exact names and `*` globs
@@ -51,13 +52,15 @@ Brewinator reads `~/.config/brewinator/config.json` on every run, and writes a d
   "archiveDirectory": "/path/to/your/notes/archive",
   "skipList": [],
   "notify": false,
-  "sources": ["brew"]
+  "sources": ["brew"],
+  "dotnetRepoRoots": []
 }
 ```
 
 - `archiveDirectory` - where release-note Markdown files are written; created automatically if it doesn't exist.
 - `skipList` - package names to skip; exact match or `*` glob (e.g. `"proton-*"`).
 - `sources` - which ecosystems are checked: `brew` (formulae and casks), `dotnet` (global .NET tools, `dotnet tool list -g`). Defaults to `["brew"]`, and a config without the key keeps it. Set it with `brewinator config set sources brew,dotnet`. `brew update` only runs when `brew` is enabled.
+- `dotnetRepoRoots` - folders `brewinator pins` searches for `dotnet-tools.json` (repo root or `.config/`), in each folder's children and grandchildren, which fits `Repos/<owner>/<repo>`. Empty by default, so nothing is scanned until you point it at your code folder. Absolute paths, or `~`: `brewinator config set dotnetRepoRoots ~/Repos`. Several roots are comma-separated.
 - `notify` - post a desktop notification at the end of every run, including quiet ones, so an absent notification means the run did not happen. The notification carries Script Editor's name and icon; `display notification` provides no way to change either. If none appears, check System Settings > Notifications for the Script Editor entry.
 
 Edit the JSON directly, or use the CLI:
@@ -66,6 +69,7 @@ Edit the JSON directly, or use the CLI:
 brewinator config                                     # where it lives, what's in it
 brewinator config set archiveDirectory ~/Notes/Updates
 brewinator config set sources brew,dotnet
+brewinator config set dotnetRepoRoots ~/Repos
 brewinator config skip add spotify
 brewinator config skip remove spotify
 ```
@@ -109,6 +113,24 @@ See: /path/to/your/notes/archive
 The outdated list prints before any notes are fetched, so it appears immediately rather than after the network round-trips.
 
 A `Moved to Trash` block appears whenever archived notes are pruned - because the package has since been upgraded, or because it was added to the skip list. Pruning happens on every run, including runs where nothing is outdated, so `Nothing outdated.` on its own means the archive was already clean.
+
+### Pins
+
+```
+brewinator pins
+```
+
+Lists each .NET tool pinned in a repo's `dotnet-tools.json`, the newest stable version on NuGet, and which repos are behind:
+
+```
+csharpier - newest 1.4.2
+  keypressmeter    1.4.2  current
+  sevenzipsharper  1.4.0  behind
+
+1 of 2 pins are behind.
+```
+
+It is a report, not part of the daily run: a pin is a decision, cleared by a pull request in its own repo, so it never lands in the archive folder. Prereleases are ignored, and a NuGet lookup that fails shows that tool's newest version as unknown rather than failing the report. Dependabot covers `.config/dotnet-tools.json` only, so a manifest at the repo root is one it never sees.
 
 ### Options
 
