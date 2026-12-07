@@ -6,6 +6,7 @@ import Foundation
 // the beta Swift 6.4/Xcode 27 toolchain, demanding an availability annotation
 // it already has.
 let command: BrewinatorCommand
+var runPins = false
 do {
     switch CommandDispatch.dispatch(for: try BrewinatorCommand.parseAsRoot()) {
     case .auxiliary(var auxiliary):
@@ -17,6 +18,9 @@ do {
         BrewinatorCommand.exit()
     case .root(let root):
         command = root
+    case .pins:
+        command = BrewinatorCommand()
+        runPins = true
     }
 } catch {
     BrewinatorCommand.exit(withError: error)
@@ -57,6 +61,22 @@ do {
 
 let brewClient = ProcessBrewClient()
 let logger = StderrLogger()
+
+// A report, not a sync: it reads the config for the roots and exits before any
+// Homebrew or archive work.
+if runPins {
+    guard !config.dotnetRepoRoots.isEmpty else {
+        print("No repo folders are set, so there is nothing to scan. Set them with:")
+        print("  brewinator config set dotnetRepoRoots <path>[,<path>...]")
+        BrewinatorCommand.exit()
+    }
+    let report = await PinsCheck(
+        scanner: FileRepoManifestScanner(),
+        lookup: NuGetVersionLookup(httpFetcher: URLSessionHTTPFetcher())
+    ).run(roots: config.dotnetRepoRoots.map { URL(fileURLWithPath: $0) })
+    print(report.render())
+    BrewinatorCommand.exit()
+}
 
 // `brew update` only refreshes Homebrew's own metadata, so it is pointless
 // (and a needless network call) when brew is not an enabled source.

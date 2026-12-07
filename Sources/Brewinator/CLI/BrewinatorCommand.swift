@@ -9,10 +9,11 @@ struct BrewinatorCommand: ParsableCommand {
         discussion: """
             Run with no subcommand to list what's outdated and archive release notes for \
             anything new. The config file is created on first run; `brewinator config` \
-            shows where it lives and what's in it.
+            shows where it lives and what's in it. `brewinator pins` compares the dotnet \
+            tools pinned in your repos with the newest on NuGet.
             """,
         version: "0.21.0",
-        subcommands: [ConfigCommand.self]
+        subcommands: [ConfigCommand.self, PinsCommand.self]
     )
 
     @Flag(
