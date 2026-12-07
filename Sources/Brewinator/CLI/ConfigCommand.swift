@@ -35,13 +35,14 @@ extension ConfigCommand {
             commandName: "set",
             abstract: "Set a single setting.",
             discussion: """
-                Keys: archiveDirectory (a path), notify (true/false).
+                Keys: archiveDirectory (a path), notify (true/false), sources (brew, dotnet),
+                dotnetRepoRoots (comma-separated paths searched by `brewinator pins`).
 
                 The skip list has its own verbs - see `brewinator config skip`.
                 """
         )
 
-        @Argument(help: "archiveDirectory or notify.")
+        @Argument(help: "archiveDirectory, notify, sources or dotnetRepoRoots.")
         var key: String
 
         @Argument(help: "The new value.")

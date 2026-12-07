@@ -11,6 +11,11 @@ struct UserConfig: Codable, Sendable, Equatable {
     /// starts checking something the user has not asked for.
     var sources: [PackageSource] = [.brew]
 
+    /// Folders searched for repo `dotnet-tools.json` manifests by `pins`. Empty
+    /// by default: the scan reads the user's code folders, so it only runs where
+    /// they have pointed it.
+    var dotnetRepoRoots: [String] = []
+
     /// Written on first run when no config file exists yet.
     static var `default`: UserConfig {
         UserConfig(
@@ -40,10 +45,10 @@ struct UserConfig: Codable, Sendable, Equatable {
 
 extension UserConfig {
     private enum CodingKeys: String, CodingKey {
-        case archiveDirectory, skipList, notify, sources
+        case archiveDirectory, skipList, notify, sources, dotnetRepoRoots
     }
 
-    /// A config written before `sources` existed lacks the key; reading it must
+    /// A config written before `sources` (or `dotnetRepoRoots`) existed lacks the key; reading it must
     /// not fail, since the daily run would stop over a file with nothing wrong.
     /// In an extension so the memberwise initializer survives.
     init(from decoder: Decoder) throws {
@@ -52,5 +57,6 @@ extension UserConfig {
         skipList = try container.decode([String].self, forKey: .skipList)
         notify = try container.decode(Bool.self, forKey: .notify)
         sources = try container.decodeIfPresent([PackageSource].self, forKey: .sources) ?? [.brew]
+        dotnetRepoRoots = try container.decodeIfPresent([String].self, forKey: .dotnetRepoRoots) ?? []
     }
 }
