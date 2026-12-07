@@ -8,6 +8,8 @@ The release workflow reads the section matching the tag it is building, and fail
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-07
+
 ### Added
 
 - `brewinator pins` compares the .NET tools pinned in your repos' `dotnet-tools.json` (repo root or `.config/`) with the newest stable version on NuGet, and shows which repos are behind. A report only: nothing is archived, and a failed NuGet lookup shows that tool as unknown instead of failing the report.
